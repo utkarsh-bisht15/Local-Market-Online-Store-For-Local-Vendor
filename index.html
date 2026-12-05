@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LocalBazaar — Local Market Online Store</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header>
+    <div class="logo">🛒 Local<span>Bazaar</span></div>
+    <nav>
+      <button class="nav-btn active" onclick="switchView('store', this)">Storefront</button>
+      <button class="nav-btn" onclick="switchView('orders', this)">Track Orders</button>
+      <button class="nav-btn" onclick="switchView('vendor', this)">Vendor Panel</button>
+      <button class="nav-btn" onclick="switchView('admin', this)">Admin Dashboard</button>
+    </nav>
+    <button class="cart-btn" onclick="openCart()">Cart (<span id="cart-count">0</span>)</button>
+  </header>
+
+  <div class="promo-banner">
+    🎉 <strong>Local Support Offer:</strong> Use code <strong>LOCAL10</strong> at checkout for 10% off orders from neighbourhood vendors!
+  </div>
+
+  <main>
+    <!-- 1. CUSTOMER STOREFRONT -->
+    <section id="view-store" class="view active">
+      <div class="controls">
+        <input type="text" id="search-input" placeholder="Search products or local vendors..." oninput="renderProducts()" />
+        <select id="category-filter" onchange="renderProducts()">
+          <option value="All">All Categories</option>
+          <option value="Groceries">Groceries & Fresh Produce</option>
+          <option value="Handloom">Handloom & Clothing</option>
+          <option value="Bakery">Bakery & Snacks</option>
+          <option value="Dairy">Dairy & Organic</option>
+        </select>
+        <select id="sort-filter" onchange="renderProducts()">
+          <option value="default">Sort: Featured</option>
+          <option value="low-high">Price: Low to High (Compare)</option>
+          <option value="high-low">Price: High to Low</option>
+        </select>
+      </div>
+      <div id="product-grid" class="grid"></div>
+    </section>
+
+    <!-- 2. CUSTOMER ORDER TRACKING -->
+    <section id="view-orders" class="view">
+      <div class="panel">
+        <h2>Your Orders & Live Delivery Tracking</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Items</th>
+                <th>Payment</th>
+                <th>Total (₹)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="customer-orders-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. VENDOR DASHBOARD -->
+    <section id="view-vendor" class="view">
+      <div class="panel">
+        <h2>Add New Product to Your Local Store</h2>
+        <form id="add-product-form" class="form-grid" onsubmit="addProduct(event)">
+          <input type="text" id="p-name" placeholder="Product Name" required />
+          <input type="text" id="p-vendor" placeholder="Store / Vendor Name" required />
+          <select id="p-category">
+            <option value="Groceries">Groceries</option>
+            <option value="Handloom">Handloom</option>
+            <option value="Bakery">Bakery</option>
+            <option value="Dairy">Dairy</option>
+          </select>
+          <input type="number" id="p-price" placeholder="Price (₹)" min="1" required />
+          <input type="number" id="p-stock" placeholder="Stock Quantity" min="1" required />
+          <input type="text" id="p-emoji" placeholder="Icon Emoji (e.g. 🧺)" value="🛍️" />
+          <button type="submit" class="btn btn-primary">Add Product</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Inventory Management</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Product</th><th>Vendor</th><th>Price</th><th>Stock</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="vendor-inventory-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Incoming Orders (Update Delivery Status)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Order ID</th><th>Customer</th><th>Total</th><th>Status</th><th>Update</th></tr>
+            </thead>
+            <tbody id="vendor-orders-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ADMIN DASHBOARD -->
+    <section id="view-admin" class="view">
+      <div class="stats-grid">
+        <div class="stat-card"><p>Total Products</p><h3 id="stat-products">0</h3></div>
+        <div class="stat-card"><p>Active Local Vendors</p><h3 id="stat-vendors">0</h3></div>
+        <div class="stat-card"><p>Total Orders</p><h3 id="stat-orders">0</h3></div>
+        <div class="stat-card"><p>Total Revenue</p><h3 id="stat-revenue">₹0</h3></div>
+      </div>
+      <div class="panel">
+        <h2>Registered Local Vendors</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Vendor Name</th><th>Products Listed</th><th>Status</th></tr>
+            </thead>
+            <tbody id="admin-vendors-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CART & CHECKOUT MODAL -->
+  <div id="cart-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Your Shopping Cart</h3>
+        <button class="close-btn" onclick="closeModal('cart-modal')">&times;</button>
+      </div>
+      <div id="cart-items"></div>
+      <div class="checkout-box">
+        <input type="text" id="promo-code" placeholder="Promo code (try LOCAL10)" />
+        <input type="text" id="cust-name" placeholder="Your Full Name" />
+        <select id="pay-method">
+          <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
+          <option value="Card">Debit / Credit Card</option>
+          <option value="COD">Cash on Delivery</option>
+        </select>
+        <div class="total-row">
+          <span>Total:</span><span id="cart-total">₹0</span>
+        </div>
+        <button class="btn btn-success full-width" onclick="placeOrder()">Place Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REVIEWS MODAL -->
+  <div id="review-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="review-title">Product Reviews</h3>
+        <button class="close-btn" onclick="closeModal('review-modal')">&times;</button>
+      </div>
+      <div id="review-list" class="review-list"></div>
+      <form class="review-form" onsubmit="submitReview(event)">
+        <input type="hidden" id="review-product-id" />
+        <input type="text" id="reviewer-name" placeholder="Your Name" required />
+        <select id="review-rating">
+          <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
+          <option value="4">⭐⭐⭐⭐ (4/5)</option>
+          <option value="3">⭐⭐⭐ (3/5)</option>
+          <option value="2">⭐⭐ (2/5)</option>
+          <option value="1">⭐ (1/5)</option>
+        </select>
+        <input type="text" id="review-comment" placeholder="Write your feedback..." required />
+        <button type="submit" class="btn btn-primary full-width">Submit Review</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>
